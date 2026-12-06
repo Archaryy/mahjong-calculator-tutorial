@@ -247,10 +247,10 @@
     if (state.msg) return state.msg;
     const q = quads();
     if (q.length && state.melds.length < 4) {
-      return 'You hold all four ' + tileName(q[0]) + '. Tap one in your hand to declare it as a kong';
+      return 'You hold all four ' + tileName(q[0]) + '. Tap one in your hand to declare a kong';
     }
     if (total() === 0 && state.melds.length === 0) {
-      return 'Tap tiles to build your hand. Then tap a tile in it to make a chow, pung or kong.';
+      return 'Tap tiles to build your hand, then tap one in it to make a set';
     }
     return '';
   }
@@ -260,11 +260,11 @@
   function pendingText() { // what to do next; used by the score bar and the breakdown
     const t = total();
     const goal = cap() + 1;
-    if (t > goal) return 'You have ' + t + ' tiles but a hand needs ' + goal + '. Tap a tile you hold four of and declare it as a kong.';
-    if (t === goal) return 'Now tap the tile you won with and choose "This is the winning tile".';
-    if (state.win === null && state.hand.length === cap()) return 'Your hand is ready and waiting. Tap a winning tile below, or add the tile you won with.';
+    if (t > goal) return 'You have ' + t + ' tiles but a hand needs ' + goal + '. Declare four of a kind as a kong';
+    if (t === goal) return 'Tap the tile you won with and mark it as the winning tile';
+    if (state.win === null && state.hand.length === cap()) return 'Hand is ready. Add the tile you won with';
     const need = goal - t;
-    return 'Add ' + need + ' more tile' + (need === 1 ? '' : 's') + ' to complete the hand (' + t + '/' + goal + ').';
+    return 'Add ' + need + ' more tile' + (need === 1 ? '' : 's') + ' to complete the hand (' + t + '/' + goal + ')';
   }
 
   let lastTotal = null;
@@ -278,9 +278,9 @@
     else if (r) {
       shown = String(r.total);
       st = r.meetsMinimum ? 'ok' : 'low';
-      text = r.meetsMinimum ? 'Valid win (8+ fan)' : 'Only ' + r.base + ' fan without flowers: needs 8 to win';
+      text = r.meetsMinimum ? 'Valid win (8+ fan)' : r.base + ' fan without flowers, 8 needed';
     }
-    if (total() === 0 && state.melds.length === 0) text = 'Add tiles to start. The score shows up here and stays in view.';
+    if (total() === 0 && state.melds.length === 0) text = 'Add tiles to begin';
 
     bar.dataset.state = st;
     $('#sb-status').textContent = text;
@@ -420,7 +420,7 @@
       if (!s) {
           const p = document.createElement('span');
           p.className = 'small';
-          p.textContent = state.hand.length ? 'Tap a tile in your hand to make a chow, pung or kong, or to mark it as the winning tile.' : 'Tiles you pick will appear on the table above.';;
+          p.textContent = state.hand.length ? 'Tap a tile in your hand to make a set or mark the winning tile' : 'Tiles you pick appear on the table above';
           box.appendChild(p);
           return;
       }
@@ -529,7 +529,7 @@
     if (state.flowers.length === 0) {
       const p = document.createElement('span');
       p.className = 'small';
-      p.textContent = 'None yet. Flowers are 1 fan each (see the Flowers tab).';
+      p.textContent = 'None yet';
       box.appendChild(p);
     }
     state.flowers.forEach((k) => {
@@ -715,7 +715,7 @@
       const p = document.createElement('p');
       p.className = 'empty';
       p.textContent = total() === 0 && state.melds.length === 0
-        ? 'Build a hand above and every fan that applies will be listed here.'
+        ? 'Every fan that applies will be listed here'
         : pendingText();
       box.appendChild(p);
       return;
@@ -1095,7 +1095,7 @@
 
   function renderExamples() {
   const sel = $('#example');
-  sel.innerHTML = '<option value="">Choose…</option>' + EXAMPLES.map((e, k) => '<option value="' + k + '">' + esc(e.name) + '</option>').join('');
+  sel.innerHTML = '<option value="">Examples</option>' + EXAMPLES.map((e, k) => '<option value="' + k + '">' + esc(e.name) + '</option>').join('');
   sel.onchange = () => {
     if (sel.value !== '') loadExample(EXAMPLES[+sel.value]);
     sel.value = '';

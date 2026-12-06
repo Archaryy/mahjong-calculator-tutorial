@@ -29,7 +29,7 @@
   <div id="scoreboard" class="scoreboard" data-state="pending">
     <div class="wrap flow sb">
       <button id="sb-score" type="button" class="sb-score" aria-label="Show the score breakdown" disabled>
-        <strong id="sb-total">–</strong><small>fan ↓</small>
+        <strong id="sb-total">–</strong><small>fan <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></small>
       </button>
       <div class="sb-main">
         <p id="sb-status" class="sb-status" aria-live="polite"></p>
@@ -82,7 +82,7 @@
       </div>
 
       <details id="scan" class="scan">
-        <summary>Scan a photo instead <span class="beta">beta</span></summary>
+        <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>Scan a photo instead <span class="beta">beta</span></summary>
         <div class="scan-row">
           <label class="btn" for="scan-cam">Take a photo</label>
           <input id="scan-cam" type="file" accept="image/*" capture="environment" hidden>
