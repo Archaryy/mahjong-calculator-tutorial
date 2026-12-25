@@ -120,6 +120,7 @@
   }
 
   // actions new design*
+  const WIN_NOTE = 'The last tile you added is the winning tile. Tap any tile to change that.';
   function pick(i) { // a tile clicked in the palette: add it to the hand
       state.msg = '';
       state.sel = null;
@@ -138,7 +139,7 @@
           if (state.win === null && total() === cap() + 1 && quads().length === 0) {
               removeFromHand(i, 1);
               state.win = i;
-              state.msg = 'The last tile you added is the winning tile. Tap any tile to change that.';
+              state.msg = WIN_NOTE;
           }
       }
       render();
@@ -232,7 +233,10 @@
       render();
   }
 
+  let cleared = null; // what Clear just wiped, until the next tile is added
   function clearAll() {
+      if (cleared) { Object.assign(state, cleared); cleared = null; render(); return; }
+      cleared = { melds: state.melds, hand: state.hand, win: state.win, flowers: state.flowers };
       state.melds = [];
       state.hand = [];
       state.win = null;
@@ -250,7 +254,7 @@
       return 'You hold all four ' + tileName(q[0]) + '. Tap one in your hand to declare a kong';
     }
     if (total() === 0 && state.melds.length === 0) {
-      return 'Tap tiles to build your hand, then tap one in it to make a set';
+      return ''; // the line under the table already says what to do
     }
     return '';
   }
@@ -265,6 +269,27 @@
     if (state.win === null && state.hand.length === cap()) return 'Hand is ready. Add the tile you won with';
     const need = goal - t;
     return 'Add ' + need + ' more tile' + (need === 1 ? '' : 's') + ' to complete the hand (' + t + '/' + goal + ')';
+  }
+
+  function renderTopFans(fans) { // the biggest fans, on one line; whatever does not fit is counted as "+n"
+    const box = $('#sb-fans');
+    box.innerHTML = '';
+    if (!fans.length) return;
+    const chips = fans.slice().sort((a, b) => b.points - a.points).slice(0, 3).map((f) => {
+      const c = document.createElement('span');
+      c.className = 'fan-chip';
+      const pts = document.createElement('b');
+      pts.textContent = f.points;
+      c.append(f.name, pts);
+      box.appendChild(c);
+      return c;
+    });
+    const more = document.createElement('span');
+    more.className = 'fan-chip more';
+    box.appendChild(more);
+    const count = () => { more.textContent = fans.length > chips.length ? '+' + (fans.length - chips.length) : ''; };
+    count();
+    while (chips.length > 1 && box.scrollWidth > box.clientWidth) { chips.pop().remove(); count(); }
   }
 
   let lastTotal = null;
@@ -288,12 +313,14 @@
     const btn = $('#sb-score');
     btn.disabled = !r || !r.valid;
     btn.setAttribute('aria-label', btn.disabled ? 'No score yet' : shown + ' fan. Show the score breakdown');
+    renderTopFans(r && r.valid ? r.fans : []);
     if (shown !== lastTotal) { // a little pop whenever the number changes
       btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
       lastTotal = shown;
     }
 
     box.innerHTML = '';
+    box.hidden = total() === 0 && state.melds.length === 0;
     state.melds.forEach((m) => {
       const t = m.tile;
       const tiles = m.type === 'chow' ? [t, t + 1, t + 2] : m.type === 'pung' ? [t, t, t] : [t, t, t, t];
@@ -334,6 +361,18 @@
     { glyph: '字', label: 'Honors',  from: 27, to: 34 },
     { glyph: '花', label: 'Flowers', from: 34, to: 42 },
   ];
+  // the small copy of the hand shows only while the real one is hidden behind the bar
+  new IntersectionObserver(([e]) => {
+    $('#scoreboard').classList.toggle('hand-away', !e.isIntersecting && e.boundingClientRect.top < e.rootBounds.top);
+  }, { rootMargin: '-120px 0px 0px 0px' }).observe($('#hand'));
+
+  // cards scroll to just below the bar, whatever height it has right now
+  const barSize = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--bar-h', $('#scoreboard').offsetHeight + $('#sb-hand').offsetHeight + 'px');
+  });
+  barSize.observe($('#scoreboard'));
+  barSize.observe($('#sb-hand'));
+
   let trayTab = 0; // which suit is open
 
   (function buildTrayTabs() { // built once, so the tab you tapped keeps keyboard focus
@@ -393,7 +432,7 @@
     }
     const st = $('#status');
     st.textContent = hintText();
-    st.className = 'status' + (state.msg ? '' : ' hint');
+    st.className = 'status' + (state.msg && state.msg !== WIN_NOTE ? '' : ' hint') // red is for problems only;
   }
   renderers.push(renderPalette);
 
@@ -420,7 +459,7 @@
       if (!s) {
           const p = document.createElement('span');
           p.className = 'small';
-          p.textContent = state.hand.length ? 'Tap a tile in your hand to make a set or mark the winning tile' : 'Tiles you pick appear on the table above';
+          p.textContent = state.hand.length ? 'Tap a tile in your hand to make a set or mark the winning tile' : 'Tap tiles below to build your hand';
           box.appendChild(p);
           return;
       }
@@ -485,6 +524,7 @@
           const b = tileEl(t, 'button');
           const isSel = state.sel && state.sel.zone === 'hand' && state.sel.idx === idx;
           if (isSel) b.classList.add('selected');
+          b.setAttribute('aria-pressed', String(!!isSel));
           b.addEventListener('click', () => {
               state.sel = isSel ? null : { zone: 'hand', idx: idx };
               state.msg = '';
@@ -506,6 +546,7 @@
           const b = tileEl(state.win, 'button');
           const isSel = state.sel && state.sel.zone === 'win';
           if (isSel) b.classList.add('selected');
+          b.setAttribute('aria-pressed', String(!!isSel));
           b.addEventListener('click', () => {
               state.sel = isSel ? null : { zone: 'win' };
               state.msg = '';
@@ -542,6 +583,13 @@
 
   renderers.push(renderFlowers);
 
+  function renderClear() {
+    const empty = !(state.hand.length || state.melds.length || state.win !== null || state.flowers.length);
+    if (!empty) cleared = null;
+    $('#clear').textContent = cleared ? 'Undo clear' : 'Clear';
+    $('#clear').disabled = empty && !cleared;
+  }
+  renderers.push(renderClear);
   $('#clear').addEventListener('click', clearAll);
 
   const WIND_ZH = ['東', '南', '西', '北'];
@@ -581,8 +629,8 @@
       group('Special circumstances', '<div class="checks">' +
         check('lastTile', 'Last tile (4th copy of the winning tile)', s.lastTile) +
         check('lastOfWall', 'Last tile of the wall (' + (s.selfDrawn ? 'draw' : 'discard') + ')', s.lastOfWall) +
-        check('replacement', 'Out with replacement tile', s.replacement, !s.selfDrawn) +
-        check('robbing', 'Robbing the kong', s.robbing, s.selfDrawn) +
+        check('replacement', 'Out with replacement tile' + (s.selfDrawn ? '' : ' (self-drawn only)'), s.replacement, !s.selfDrawn) +
+        check('robbing', 'Robbing the kong' + (s.selfDrawn ? ' (discard only)' : ''), s.robbing, s.selfDrawn) +
       '</div>');
 
     document.querySelectorAll('input[name="how"]').forEach((el) => el.addEventListener('change', () => {
@@ -881,7 +929,7 @@
   const done = !!currentResult();
   $('#share-image').disabled = !done;
   $('#share-print').disabled = !done;
-  $('#share-msg').textContent = done ? '' : 'The image and print buttons wake up when the hand is complete.';
+  $('#share-msg').textContent = done ? '' : 'Save image and Print work once the hand is complete.';
   }
 
   renderers.push(renderShare);
@@ -1105,11 +1153,20 @@
   renderExamples();
 
   function render(){
+      // drawing rebuilds the buttons, so remember which one had keyboard focus and give it back
+      const active = document.activeElement;
+      const zone = active && active.closest('#hand, #win, #melds, #flowers, #tile-actions, #waits');
+      const at = zone ? [...zone.querySelectorAll('button')].indexOf(active) : -1;
       renderers.forEach((draw) => draw());
+      if (at >= 0 && !document.contains(active)) {
+        const now = zone.querySelectorAll('button');
+        const next = now[Math.min(at, now.length - 1)] || $('#hand button') || $('#palette button:not(:disabled)');
+        if (next) next.focus({ preventScroll: true });
+      }
   }
   
 document.addEventListener('keydown', (e) => {
-if (e.key === 'Escape') { state.sel = null; render(); }
+if (e.key === 'Escape' && state.sel) { state.sel = null; render(); }
 });
 
 function previewScore (tiles, flowerCount) {

@@ -2,18 +2,20 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>MCR Fan List</title>
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="0e3b34">
+    <meta name="theme-color" content="#0e3b34">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
     <header class="top">
-        <div class="wrap">
+        <div class="wrap flow top-row">
+            <div>
             <h1>Fan list <span class="zh">番种表</span></h1>
             <p>Every scoring combination, with an example hand you can open in the calculator.</p>
+            </div>
             <nav class="nav">
                 <a href="index.html">Calculator</a>
                 <a href="rules.html" aria-current="page">Fan list</a>
@@ -21,13 +23,17 @@
         </div>
     </header>
 
-    <main class="wrap rules">
+    <main class="wrap flow rules">
         <div class="rules-bar">
             <input id="q" type="search" placeholder="Search by name, Chinese name or description" aria-label="Search fans">
             <div id="chips" class="chips" role="group" aria-label="Filter"></div>
             <p id="count" class="small" aria-live="polite"></p>
         </div>
         <div id="list"></div>
+        <div id="no-match" class="no-match" hidden>
+            <p>No fan matches this search and filter.</p>
+            <button id="reset" type="button" class="btn">Show all fans</button>
+        </div>
     </main>
 
     <script src="js/engine.js"></script>
