@@ -1,5 +1,5 @@
 // Service worker: keeps a copy of the app on the phone so it opens offline.
-const CACHE = 'mcr-calc-v13';
+const CACHE = 'mcr-calc-v14';
 
 const FILES = [
     './',

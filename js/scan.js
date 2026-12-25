@@ -215,6 +215,7 @@
     add.addEventListener('click', () => openPicker(-1));
     row.appendChild(add);
     $('#scan-foot').hidden = !found.tiles.length;
+    summary();
     showScore();
   }
 
@@ -250,9 +251,8 @@
     box.innerHTML =
       '<div class="sheet-backdrop"></div>' +
       '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="scan-picker-title" tabindex="-1">' +
-        '<div class="sheet-grab"></div>' +
         '<div class="sheet-head"><p id="scan-picker-title" class="picker-title"></p><span id="pk-score" class="chip"></span></div>' +
-        '<div class="suit-tabs" role="tablist"></div>' +
+        '<div class="suit-tabs" role="group" aria-label="Tile suit"></div>' +
         '<div class="tile-grid"></div>' +
         '<div class="picker-actions">' +
           '<button type="button" class="btn" id="pk-keep">Keep</button>' +
@@ -264,7 +264,6 @@
     TABS.forEach((t, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.setAttribute('role', 'tab');
       b.textContent = t.name;
       b.addEventListener('click', () => { tab = i; renderGrid(); });
       tabs.appendChild(b);
@@ -273,13 +272,21 @@
     $('#pk-keep').addEventListener('click', keepTile);
     $('#pk-remove').addEventListener('click', removeTile);
     $('#pk-cancel').addEventListener('click', closePicker);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editing !== null) closePicker(); });
+    document.addEventListener('keydown', (e) => {
+      if (editing === null) return;
+      if (e.key === 'Escape') closePicker();
+      if (e.key !== 'Tab') return; // keep Tab inside the sheet while it is open
+      const stops = [...box.querySelectorAll('button')].filter((b) => !b.disabled && !b.hidden);
+      const first = stops[0], last = stops[stops.length - 1], at = stops.indexOf(document.activeElement);
+      if (e.shiftKey && at <= 0) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === -1 || at === stops.length - 1)) { e.preventDefault(); first.focus(); }
+    });
   }
 
   // draw the tiles of the chosen tab; a tile already used 4 times is greyed out
   function renderGrid() {
     const box = $('#scan-picker');
-    box.querySelectorAll('.suit-tabs button').forEach((b, i) => b.setAttribute('aria-selected', String(i === tab)));
+    box.querySelectorAll('.suit-tabs button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tab)));
     const used = new Array(34).fill(0);
     found.tiles.forEach((t, j) => { if (j !== editing) used[t]++; });
     const grid = box.querySelector('.tile-grid');
@@ -317,10 +324,16 @@
   }
 
   function closePicker() {
+    const was = editing;
     editing = null;
     $('#scan-picker').hidden = true;
     document.body.classList.remove('sheet-open');
     if (found) renderRow();
+    if (was !== null) { // hand keyboard focus back to the tile that opened the sheet
+      const row = $('#scan-tiles');
+      const el = was === -1 ? row.lastElementChild : row.children[Math.min(was, row.children.length - 1)];
+      if (el) el.focus({ preventScroll: true });
+    }
   }
 
     function dropUnsure(i) { found.unsure = found.unsure.filter((u) => u !== i); }

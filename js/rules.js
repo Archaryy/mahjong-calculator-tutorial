@@ -132,7 +132,7 @@
       currentFan = f.fan;
       section = document.createElement('section');
       section.className = 'tier';
-      section.innerHTML = '<h2><span class="fan-pts">' + f.fan + '</span> fan <small></small></h2>';
+      section.innerHTML = '<h2>' + f.fan + ' fan <small></small></h2>';
       list.appendChild(section);
     }
     const card = buildCard(f);
@@ -156,11 +156,11 @@
   FILTERS.forEach((flt) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'chipbtn' + (flt.id === 'all' ? ' on' : '');
+    b.className = 'chipbtn';
+    b.dataset.filter = flt.id;
     b.textContent = flt.label;
     b.addEventListener('click', () => {
       activeFilter = flt.id;
-      chips.querySelectorAll('.chipbtn').forEach((x) => x.classList.toggle('on', x === b));
       apply();
     });
     chips.appendChild(b);
@@ -170,6 +170,7 @@
     const q = $('#q').value.trim().toLowerCase();
     const test = FILTERS.find((x) => x.id === activeFilter).test;
     let shown = 0;
+    chips.querySelectorAll('.chipbtn').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === activeFilter)));
     cards.forEach((c) => {
       const ok = test(c.f, c.d) && (!q || c.el.dataset.search.includes(q));
       c.el.hidden = !ok;
@@ -180,9 +181,11 @@
       s.hidden = n === 0;
       s.querySelector('small').textContent = n + (n === 1 ? ' combination' : ' combinations');
     });
+    $('#no-match').hidden = shown > 0;
     $('#count').textContent = 'Showing ' + shown + ' of ' + cards.length;
   }
   $('#q').addEventListener('input', apply);
+  $('#reset').addEventListener('click', () => { activeFilter = 'all'; $('#q').value = ''; apply(); $('#q').focus(); });
   apply();
 
   // open a card from a link like rules.html#fan-pureStraight
@@ -193,7 +196,6 @@
     if (!el) return;
     activeFilter = 'all';
     $('#q').value = '';
-    chips.querySelectorAll('.chipbtn').forEach((x, k) => x.classList.toggle('on', k === 0));
     apply();
     el.open = true;
     el.scrollIntoView({ block: 'start' });
